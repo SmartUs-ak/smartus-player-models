@@ -1,0 +1,55 @@
+name: Mirror Whisper models
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: whisper-v1
+      FILES: ggml-base-q5_1.bin ggml-small-q5_1.bin
+      HF: https://huggingface.co
+      MODEL: ggerganov/whisper.cpp
+    steps:
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          COMMIT=$(curl -fsSL --retry 3 "$HF/api/models/$MODEL" | jq -r .sha)
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          echo "$COMMIT" > commit.txt
+          for F in $FILES; do
+            # The small pointer file holds the official SHA-256 and size of the big one
+            curl -fsSL --retry 3 -o pointer.txt "$HF/$MODEL/raw/$COMMIT/$F"
+            SHA=$(sed -n 's/^oid sha256://p' pointer.txt)
+            SIZE=$(sed -n 's/^size //p' pointer.txt)
+            [[ "$SHA" =~ ^[0-9a-f]{64}$ ]]
+            curl -fL --retry 3 -o "$F" "$HF/$MODEL/resolve/$COMMIT/$F"
+            echo "$SHA  $F" | sha256sum -c -
+            [ "$(stat -c %s "$F")" = "$SIZE" ]
+            [ "$(head -c 4 "$F")" = "lmgg" ]
+            echo "$F | $SIZE bytes | SHA-256 $SHA" | tee -a checksums.txt
+          done
+          curl -fsSL --retry 3 -o LICENSE.whisper-OpenAI.txt https://raw.githubusercontent.com/openai/whisper/main/LICENSE
+          curl -fsSL --retry 3 -o LICENSE.whisper.cpp.txt https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/LICENSE
+          grep -q "MIT License" LICENSE.whisper-OpenAI.txt
+          grep -q "MIT License" LICENSE.whisper.cpp.txt
+      - name: Publish release
+        run: |
+          set -euo pipefail
+          COMMIT=$(cat commit.txt)
+          {
+            echo "Whisper speech models (base and small, multilingual), by OpenAI: https://github.com/openai/whisper"
+            echo "Converted to ggml and quantized (q5_1) by the whisper.cpp project: https://github.com/ggml-org/whisper.cpp"
+            echo "Licence: MIT (copies attached)"
+            echo
+            echo "Unmodified copies from: $HF/$MODEL/tree/$COMMIT"
+            cat checksums.txt
+            echo
+            echo "SmartUs is not affiliated with or endorsed by OpenAI or the whisper.cpp project."
+          } > NOTICE.txt
+          gh release create "$TAG" $FILES LICENSE.whisper-OpenAI.txt LICENSE.whisper.cpp.txt NOTICE.txt \
+            --latest=false --title "Whisper base and small (q5_1) v1" --notes-file NOTICE.txt

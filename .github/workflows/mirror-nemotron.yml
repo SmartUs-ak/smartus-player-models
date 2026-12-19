@@ -1,0 +1,41 @@
+name: Mirror Nemotron 3.5 model
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: nemotron-3.5-v1
+      FILE: sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2
+      SHA: c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a
+      SRC: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models
+    steps:
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o "$FILE" "$SRC/$FILE"
+          echo "$SHA  $FILE" | sha256sum -c -
+          tar -tvjf "$FILE"
+          curl -fL --retry 3 -o LICENSE.OpenMDW-1.1.txt https://raw.githubusercontent.com/OpenMDW/OpenMDW/refs/heads/main/1.1/LICENSE.OpenMDW-1.1
+          grep -q "OpenMDW License Agreement, version 1.1" LICENSE.OpenMDW-1.1.txt
+      - name: Publish release
+        run: |
+          set -euo pipefail
+          {
+            echo "NVIDIA Nemotron 3.5 ASR Streaming 0.6B (multilingual), by NVIDIA Corporation"
+            echo "Original model: https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+            echo "Licence: OpenMDW-1.1, https://openmdw.ai/license/1-1/ (copy attached)"
+            echo
+            echo "Converted to int8 ONNX by the sherpa-onnx project: https://github.com/k2-fsa/sherpa-onnx"
+            echo "Unmodified copy of: $SRC/$FILE"
+            echo "SHA-256: $SHA"
+            echo
+            echo "SmartUs is not affiliated with or endorsed by NVIDIA or the sherpa-onnx project."
+          } > NOTICE.txt
+          gh release create "$TAG" "$FILE" LICENSE.OpenMDW-1.1.txt NOTICE.txt \
+            --latest=false --title "Nemotron 3.5 ASR streaming (int8) v1" --notes-file NOTICE.txt

@@ -6,7 +6,7 @@ The app downloads only the packs a chosen language pair needs from the release
 
     https://github.com/SmartUs-ak/smartus-player-models/releases/download/packs-v1/<pair>.zip
 
-Each zip holds one CTranslate2 model (int8, about 80 MB unpacked): `model.bin`, `config.json`, vocabulary,
+Each zip holds one CTranslate2 model (int8, about 80 MB unpacked, some larger): `model.bin`, `config.json`, vocabulary,
 `source.spm`, `target.spm` and `ATTRIBUTION.txt`. Pairs without a direct model are translated through English.
 
 ## Credit and licence
@@ -18,7 +18,7 @@ University of Helsinki (Jörg Tiedemann et al.), licensed under
 Changes: the original Marian releases were converted to CTranslate2 format with int8 weights by
 SmartUs (no retraining). Each pack's `ATTRIBUTION.txt` links its original release.
 
-## Packs (51)
+## Packs (73)
 
 Multi-language models need a target-language token at the start of each input line (last column).
 
@@ -38,17 +38,37 @@ Multi-language models need a target-language token at the start of each input li
 | `de-fr` | German → French | 71 MB | – |
 | `de-it` | German → Italian | 71 MB | – |
 | `en-ar` | English → Arabic | 71 MB | `>>ara<<` |
+| `en-bg` | English → Bulgarian | 228 MB | – |
+| `en-ca` | English → Catalan | 67 MB | – |
+| `en-cs` | English → Czech | 67 MB | – |
+| `en-da` | English → Danish | 66 MB | – |
 | `en-de` | English → German | 66 MB | – |
+| `en-el` | English → Greek | 227 MB | – |
 | `en-es` | English → Spanish | 71 MB | – |
+| `en-et` | English → Estonian | 225 MB | `>>est<<` |
+| `en-fi` | English → Finnish | 224 MB | – |
 | `en-fr` | English → French | 65 MB | – |
+| `en-he` | English → Hebrew | 71 MB | – |
 | `en-hi` | English → Hindi | 73 MB | – |
+| `en-hr` | English → Croatian | 70 MB | `>>hrv<<` |
+| `en-hu` | English → Hungarian | 224 MB | – |
 | `en-id` | English → Indonesian | 70 MB | – |
 | `en-iir` | English → Persian | 67 MB | `>>pes<<` |
 | `en-inc` | English → Indic languages | 70 MB | `>>ben<<`, `>>pan_Guru<<` |
 | `en-it` | English → Italian | 73 MB | – |
+| `en-ja` | English → Japanese | 65 MB | – |
+| `en-ko` | English → Korean | 200 MB | – |
+| `en-lt` | English → Lithuanian | 226 MB | – |
+| `en-nl` | English → Dutch | 68 MB | – |
+| `en-no` | English → Norwegian (Bokmål) | 221 MB | `>>nob<<` |
+| `en-pl` | English → Polish | 68 MB | – |
+| `en-pt` | English → Portuguese (Brazil) | 64 MB | `>>pob<<` |
 | `en-ru` | English → Russian | 72 MB | – |
+| `en-sl` | English → Slovenian | 69 MB | – |
+| `en-sv` | English → Swedish | 67 MB | – |
 | `en-trk` | English → Turkish | 70 MB | `>>tur<<` |
 | `en-ur` | English → Urdu | 69 MB | – |
+| `en-vi` | English → Vietnamese | 68 MB | `>>vie<<` |
 | `en-zh` | English → Chinese | 74 MB | `>>cmn_Hans<<` |
 | `es-ar` | Spanish → Arabic | 72 MB | `>>ara<<` |
 | `es-de` | Spanish → German | 71 MB | – |
@@ -71,7 +91,20 @@ Multi-language models need a target-language token at the start of each input li
 | `ko-en` | Korean → English | 71 MB | – |
 | `mul-en` | other languages → English | 62 MB | – |
 | `pa-en` | Punjabi → English | 68 MB | – |
+| `pl-en` | Polish → English | 72 MB | – |
+| `pt-en` | Portuguese → English | 69 MB | – |
 | `ru-en` | Russian → English | 70 MB | – |
 | `tr-en` | Turkish → English | 72 MB | – |
 | `ur-en` | Urdu → English | 70 MB | – |
 | `zh-en` | Chinese → English | 74 MB | – |
+
+## Speech models for Windows (2)
+
+Used by AI Subtitles in Smart Media Player. They are in the `pc-whisper-v1` release (the `whisper-v1` release is for the Android app).
+
+| Model | In the app | Size | Original |
+|---|---|---|---|
+| `whisper-base` | Fast | 148 MB | [Systran/faster-whisper-base](https://huggingface.co/Systran/faster-whisper-base) |
+| `whisper-small` | Accurate | 486 MB | [Systran/faster-whisper-small](https://huggingface.co/Systran/faster-whisper-small) |
+
+Whisper is by OpenAI, converted to CTranslate2 by SYSTRAN. The files are unchanged copies under the MIT licence (copies are in the release).

@@ -1,0 +1,56 @@
+name: Mirror PC Whisper models
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: pc-whisper-v1
+      HF: https://huggingface.co
+    steps:
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          # name on GitHub | repository | commit | file | size | SHA-256 (same values as app/model_sources.py)
+          cat > files.txt <<'LIST'
+          whisper-base-config.json|Systran/faster-whisper-base|ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66|config.json|2309|56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a
+          whisper-base-model.bin|Systran/faster-whisper-base|ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66|model.bin|145217532|d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9
+          whisper-base-tokenizer.json|Systran/faster-whisper-base|ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66|tokenizer.json|2203239|fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab
+          whisper-base-vocabulary.txt|Systran/faster-whisper-base|ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66|vocabulary.txt|459861|34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913
+          whisper-small-config.json|Systran/faster-whisper-small|536b0662742c02347bc0e980a01041f333bce120|config.json|2370|b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828
+          whisper-small-model.bin|Systran/faster-whisper-small|536b0662742c02347bc0e980a01041f333bce120|model.bin|483546902|3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671
+          whisper-small-tokenizer.json|Systran/faster-whisper-small|536b0662742c02347bc0e980a01041f333bce120|tokenizer.json|2203239|fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab
+          whisper-small-vocabulary.txt|Systran/faster-whisper-small|536b0662742c02347bc0e980a01041f333bce120|vocabulary.txt|459861|34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913
+          LIST
+          mkdir -p out
+          while IFS='|' read -r NAME REPO COMMIT FILE SIZE SHA; do
+            curl -fL --retry 3 -o "out/$NAME" "$HF/$REPO/resolve/$COMMIT/$FILE"
+            [ "$(stat -c %s "out/$NAME")" = "$SIZE" ]
+            echo "$SHA  out/$NAME" | sha256sum -c -
+          done < files.txt
+          [ "$(ls out | wc -l)" = "8" ]
+          curl -fsSL --retry 3 -o out/LICENSE.whisper-OpenAI.txt https://raw.githubusercontent.com/openai/whisper/main/LICENSE
+          curl -fsSL --retry 3 -o out/LICENSE.faster-whisper.txt https://raw.githubusercontent.com/SYSTRAN/faster-whisper/master/LICENSE
+          grep -q "MIT License" out/LICENSE.whisper-OpenAI.txt
+          grep -q "MIT License" out/LICENSE.faster-whisper.txt
+      - name: Publish release
+        run: |
+          set -euo pipefail
+          {
+            echo "Whisper speech models (base and small, multilingual) for Smart Media Player on Windows"
+            echo "By OpenAI: https://github.com/openai/whisper"
+            echo "Converted to CTranslate2 by SYSTRAN: https://github.com/SYSTRAN/faster-whisper"
+            echo "Licence: MIT (copies attached)"
+            echo
+            echo "Unmodified copies. File | source | commit | original name | bytes | SHA-256:"
+            cat files.txt
+            echo
+            echo "SmartUs is not affiliated with or endorsed by OpenAI or SYSTRAN."
+          } > out/NOTICE.txt
+          gh release create "$TAG" out/* \
+            --latest=false --title "Whisper base and small for Windows (CTranslate2) v1" --notes-file out/NOTICE.txt
